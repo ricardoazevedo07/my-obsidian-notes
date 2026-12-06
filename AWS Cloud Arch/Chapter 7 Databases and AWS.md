@@ -1,0 +1,1 @@
+Este capitulo trata sobre bancos de dados, os principais produtos da AWS ligados a isso, e suas respectivas caracteristicas de escalabilidade e recuperação de desastre (Recovery Time Objective (RTO) and Recovery Point Objective (RPO) Disaster Recovery (DR) design). Vamos focar no Amazon RDS, DynamoDB e Redshift. 
