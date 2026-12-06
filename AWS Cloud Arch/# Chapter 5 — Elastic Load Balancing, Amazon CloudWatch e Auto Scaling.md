@@ -267,3 +267,186 @@ Nesse cenário, o grupo começa com duas instâncias, pode escalar até oito e n
 ### 4.3 Políticas de escalabilidade
 
 O Auto Scaling oferece diferentes formas
+
+
+---
+
+## Conceitos importantes para o exame
+
+* **Elastic Load Balancing (ELB):** Serviço altamente disponível que distribui o tráfego de entrada entre instâncias EC2 registradas, oferecendo flexibilidade e controle sobre as requisições recebidas.
+* **Tipos de Load Balancers:**
+  * **Internet-facing:** Recebe requisições de clientes pela internet e distribui para instâncias EC2 registradas.
+  * **Internal:** Encaminha tráfego para instâncias EC2 em VPCs com sub-redes privadas.
+  * **HTTPS:** Criptografa dados entre o load balancer e os clientes que iniciam sessões HTTPS, bem como nas conexões entre o load balancer e as instâncias de backend.
+* **Listeners:** Processo que verifica solicitações de conexão. É configurado com um protocolo e uma porta para conexões de *front-end* (cliente $\rightarrow$ load balancer) e um protocolo e uma porta para conexões de *back-end* (load balancer $\rightarrow$ instância de backend).
+* **Opções de configuração do ELB:** Permite ajustar *idle connection timeout*, *cross-zone load balancing*, *connection draining*, *proxy protocol*, *sticky sessions* e *health checks*.
+* **Health checks:** Testam o status das instâncias EC2 atrás do load balancer para identificar a saúde dos destinos.
+* **Amazon CloudWatch:** Monitora recursos AWS e aplicações em tempo real. Coleta e acompanha métricas, cria alarmes com notificações e dispara alterações nos recursos monitorados com base em regras. Métricas customizadas podem ser enviadas via requisição `PUT` para apoiar decisões de escalabilidade.
+* **Monitoramento básico x detalhado (CloudWatch):**
+  * **Básico (*basic*):** Padrão e gratuito; envia pontos de dados a cada **5 minutos** para um número limitado de métricas pré-selecionadas.
+  * **Detalhado (*detailed*):** Requer habilitação explícita e gera custo adicional; envia pontos de dados a cada **1 minuto** e permite agregação de dados.
+* **Vantagem do Auto Scaling:** Permite iniciar e encerrar servidores conforme cargas de trabalho variáveis, reduzindo custos em cargas que não são constantes (*steady state*).
+* **Quando usar o Auto Scaling:** Escala horizontalmente (*scale out* e *scale in*) a capacidade EC2 conforme critérios definidos — aumentando instâncias em picos de demanda para manter a performance e reduzindo em períodos de baixa demanda para economizar.
+* **Planos / esquemas do Auto Scaling:** *Maintain Current Instance Levels*, *Manual Scaling*, *Scheduled Scaling* e *Dynamic Scaling*.
+* **Launch Configuration e Auto Scaling Group:** A *launch configuration* é o modelo usado para criar novas instâncias, composto por nome da configuração, AMI, tipo de instância EC2, *security group* e *key pair* da instância.
+* **Políticas de escalabilidade (*scaling policies*):** Trabalham com alarmes do CloudWatch para definir quando o grupo deve fazer *scale out* ou *scale in*. Cada alarme monitora uma única métrica e envia mensagens ao Auto Scaling quando o limite (*threshold*) da política é violado.
+* **Integração ELB + CloudWatch + Auto Scaling:** Atuam juntos para construir aplicações altamente disponíveis e arquiteturas resilientes com escalabilidade dinâmica na AWS.
+
+---
+
+## Perguntas importantes
+
+1. **Quais dos itens a seguir são elementos obrigatórios de um Auto Scaling group? (Escolha 2 respostas)**
+   - A. Minimum size
+   - B. Health checks
+   - C. Desired capacity
+   - D. Launch configuration
+
+2. **Você criou um load balancer do Elastic Load Balancing ouvindo na porta 80 e o registrou com uma única instância Amazon EC2 também ouvindo na porta 80. Um cliente faz uma requisição ao load balancer com o protocolo e a porta corretos. Nesse cenário, quantas conexões o balanceador mantém?**
+   - A. 1
+   - B. 2
+   - C. 3
+   - D. 4
+
+3. **Por quanto tempo o Amazon CloudWatch mantém dados de métricas?**
+   - A. 1 dia
+   - B. 2 days
+   - C. 1 week
+   - D. 2 weeks
+
+4. **Quais são os elementos mínimos obrigatórios para criar uma launch configuration do Auto Scaling?**
+   - A. Nome da launch configuration, Amazon Machine Image (AMI) e tipo de instância
+   - B. Nome da launch configuration, AMI, tipo de instância e *key pair*
+   - C. Nome da launch configuration, AMI, tipo de instância, *key pair* e *security group*
+   - D. Nome da launch configuration, AMI, tipo de instância, *key pair*, *security group* e *block device mapping*
+
+5. **Você é responsável pela solução de logs das aplicações existentes da sua empresa rodando em várias instâncias Amazon EC2. Qual é a melhor abordagem para agregar os logs das aplicações na AWS?**
+   - A. Métricas customizadas do Amazon CloudWatch
+   - B. Amazon CloudWatch Logs Agent
+   - C. Um *listener* do Elastic Load Balancing
+   - D. Um load balancer interno do Elastic Load Balancing
+
+6. **O que precisa ser configurado em um load balancer do Elastic Load Balancing para aceitar tráfego de entrada?**
+   - A. Uma porta
+   - B. Uma interface de rede
+   - C. Um *listener*
+   - D. Uma instância
+
+7. **Você cria um Auto Scaling group em uma nova região configurado com *minimum size* 10, *maximum size* 100 e *desired capacity* 50. No entanto, percebe que 30 instâncias Amazon EC2 do grupo falham ao iniciar. Qual é a causa desse comportamento?**
+   - A. Não é possível definir um Auto Scaling group maior que 20.
+   - B. O valor máximo do Auto Scaling group não pode ser maior que 20.
+   - C. Você não anexou um load balancer do Elastic Load Balancing ao Auto Scaling group.
+   - D. Você não aumentou o limite padrão de capacidade do Amazon EC2 (20) para a nova região.
+
+8. **Você quer hospedar vários sites HTTPS em um conjunto de instâncias Amazon EC2 atrás de um load balancer do Elastic Load Balancing com um único certificado X.509. Como configurar o certificado SSL para que os clientes não recebam aviso ao conectar?**
+   - A. Criar um certificado SSL com um valor *Subject Alternative Name* (SAN) para cada nome de site.
+   - B. Criar um certificado SSL com a opção *Server Name Indication* (SNI) marcada.
+   - C. Criar vários certificados SSL com um valor SAN para cada nome de site.
+   - D. Criar certificados SSL para cada Availability Zone com um valor SAN para cada nome de site.
+
+9. **O *front end* da sua aplicação web consiste em várias instâncias Amazon EC2 atrás de um load balancer do Elastic Load Balancing, configurado para executar *health checks*. Se uma instância falhar nos *health checks*, qual afirmação será verdadeira?**
+   - A. A instância é substituída automaticamente pelo load balancer.
+   - B. A instância é encerrada (*terminated*) automaticamente pelo load balancer.
+   - C. O load balancer para de enviar tráfego para a instância que falhou no *health check*.
+   - D. A instância é colocada em quarentena pelo load balancer para análise de causa raiz.
+
+10. **No pacote de monitoramento básico do Amazon EC2, quais métricas do Amazon CloudWatch estão disponíveis?**
+    - A. Métricas visíveis pelo servidor web, como número de requisições de transação com falha
+    - B. Métricas visíveis pelo sistema operacional, como utilização de memória
+    - C. Métricas visíveis pelo banco de dados, como número de conexões
+    - D. Métricas visíveis pelo *hypervisor*, como utilização de CPU
+
+11. **Uma empresa de telefonia celular veicula comerciais de TV com conteúdo dinâmico para um concurso e espera picos de tráfego após cada comercial. O site é interativo e oferece conteúdo personalizado conforme localização, histórico de compras e comercial no ar. Qual arquitetura configura o Auto Scaling para *scale out* nos picos e minimiza custos nos períodos calmos?**
+    - A. Definir o tamanho mínimo do Auto Scaling group para suportar alto tráfego sem precisar de *scale out*.
+    - B. Criar um Auto Scaling group grande o suficiente para o pico e parar algumas instâncias, configurando o Auto Scaling para usar as instâncias paradas quando o tráfego subir.
+    - C. Configurar o Auto Scaling para *scale out* conforme o tráfego aumenta, com a *launch configuration* iniciando novas instâncias a partir de uma AMI pré-configurada.
+    - D. Usar Amazon CloudFront e Amazon S3 para cachear conteúdo variável com o Auto Scaling group como origem, mantendo instâncias suficientes para popular CloudFront e ElastiCache e fazendo *scale in* em seguida.
+
+12. **Para uma aplicação na região `ap-northeast-1` com três Availability Zones (`ap-northeast-1a`, `ap-northeast-1b` e `ap-northeast-1c`), qual implantação oferece alta disponibilidade para uma aplicação que normalmente exige nove instâncias EC2, mas pode operar com no mínimo 65% da capacidade enquanto o Auto Scaling inicia instâncias substitutas nas zonas restantes?**
+    - A. Implantar em quatro servidores em `ap-northeast-1a` e cinco em `ap-northeast-1b`, mantendo cinco instâncias paradas em `ap-northeast-1a` como reserva.
+    - B. Implantar em três servidores em `ap-northeast-1a`, três em `ap-northeast-1b` e três em `ap-northeast-1c`.
+    - C. Implantar em seis servidores em `ap-northeast-1b` e três em `ap-northeast-1c`.
+    - D. Implantar em nove servidores em `ap-northeast-1b`, mantendo nove instâncias paradas em `ap-northeast-1a` como reserva.
+
+13. **Quais das opções a seguir são características do serviço Auto Scaling na AWS? (Escolha 3 respostas)**
+    - A. Envia tráfego para instâncias saudáveis
+    - B. Responde a condições variáveis adicionando ou encerrando instâncias Amazon EC2
+    - C. Coleta e acompanha métricas e define alarmes
+    - D. Entrega notificações *push*
+    - E. Inicia instâncias a partir de uma Amazon Machine Image (AMI) especificada
+    - F. Garante um número mínimo de instâncias Amazon EC2 em execução
+
+14. **Por que a *launch configuration* é referenciada pelo Auto Scaling group em vez de fazer parte dele?**
+    - A. Permite alterar o tipo de instância EC2 e a AMI sem interromper o Auto Scaling group.
+    - B. Facilita aplicar uma atualização (*patch*) a um conjunto existente de instâncias gerenciadas por um Auto Scaling group.
+    - C. Permite alterar *security groups* associados às instâncias iniciadas sem alterar o Auto Scaling group.
+    - D. Todas as anteriores
+    - E. Nenhuma das anteriores
+
+15. **Um Auto Scaling group pode usar: (Escolha 2 respostas)**
+    - A. *On-Demand Instances*
+    - B. Instâncias paradas (*stopped instances*)
+    - C. *Spot Instances*
+    - D. Instâncias *on-premises*
+    - E. Instâncias já em execução caso usem a mesma AMI da *launch configuration* do grupo e não façam parte de outro Auto Scaling group
+
+16. **O Amazon CloudWatch oferece quais tipos de planos de monitoramento? (Escolha 2 respostas)**
+    - A. *Basic monitoring*, que é gratuito
+    - B. *Basic monitoring*, que tem custo adicional
+    - C. *Ad hoc monitoring*, que é gratuito
+    - D. *Ad hoc monitoring*, que tem custo adicional
+    - E. *Detailed monitoring*, que é gratuito
+    - F. *Detailed monitoring*, que tem custo adicional
+
+17. **Os *health checks* do Elastic Load Balancing podem ser: (Escolha 3 respostas)**
+    - A. Um *ping*
+    - B. Uma verificação de *key pair*
+    - C. Uma tentativa de conexão
+    - D. Uma requisição de página
+    - E. Uma verificação de status de instância Amazon EC2
+
+18. **Quando uma instância Amazon EC2 registrada em um load balancer do Elastic Load Balancing com *connection draining* é desregistrada ou fica não saudável, o que acontece? (Escolha 2 respostas)**
+    - A. Fecha imediatamente todas as conexões existentes com essa instância.
+    - B. Mantém as conexões abertas com essa instância e tenta concluir as requisições em andamento.
+    - C. Redireciona as requisições para uma página de erro definida pelo usuário, como *"Oops this is embarrassing"* ou *"Under Construction"*.
+    - D. Fecha à força todas as conexões com essa instância após um período de *timeout*.
+    - E. Mantém as conexões abertas enquanto o load balancer estiver em execução.
+
+19. **O Elastic Load Balancing oferece suporte a quais tipos de load balancers? (Escolha 3 respostas)**
+    - A. *Cross-region*
+    - B. *Internet-facing*
+    - C. *Interim*
+    - D. *Itinerant*
+    - E. *Internal*
+    - F. HTTPS usando SSL
+
+20. **O Auto Scaling oferece suporte a quais planos para Auto Scaling groups? (Escolha 3 respostas)**
+    - A. *Predictive*
+    - B. *Manual*
+    - C. *Preemptive*
+    - D. *Scheduled*
+    - E. *Dynamic*
+    - F. *End-user request driven*
+    - G. *Optimistic*
+
+> [!question]- Gabarito e explicações (clique para expandir)
+> 1. **A e C** — *Minimum size* e *desired capacity* são elementos obrigatórios de um Auto Scaling group.
+> 2. **B** — O balanceador mantém **2** conexões: uma entre o cliente e o load balancer e outra entre o load balancer e a instância EC2.
+> 3. **D** — Conforme o material base fornecido, o CloudWatch mantém dados de métricas por **2 weeks** (2 semanas).
+> 4. **C** — Os elementos mínimos descritos no texto para criar uma *launch configuration* são nome da configuração, AMI, tipo de instância, *key pair* e *security group*.
+> 5. **B** — O **Amazon CloudWatch Logs Agent** é usado para agregar/enviar logs de aplicações de instâncias EC2.
+> 6. **C** — Um **listener** precisa ser configurado no load balancer para aceitar tráfego de entrada.
+> 7. **D** — O limite padrão inicial de capacidade EC2 em uma nova região (20) impede que 50 instâncias subam de uma vez sem solicitar aumento de cota.
+> 8. **A** — Um único certificado SSL com **Subject Alternative Name (SAN)** cobre múltiplos nomes de domínio/sites sem aviso no cliente.
+> 9. **C** — Quando uma instância falha no *health check*, o load balancer para de enviar tráfego para ela.
+> 10. **D** — O monitoramento básico do EC2 expõe métricas visíveis pelo *hypervisor*, como utilização de CPU.
+> 11. **C** — Usar *scale out* conforme o tráfego cresce, partindo de uma AMI pré-configurada, atende aos picos e economiza nos períodos calmos.
+> 12. **B** — Com 3 instâncias por AZ (3 + 3 + 3 = 9), a perda de uma AZ inteira deixa 6 instâncias ativas (~66,7%), acima do mínimo de 65%, enquanto o Auto Scaling recompõe a capacidade.
+> 13. **B, E e F** — O Auto Scaling adiciona/encerra instâncias conforme condições, inicia instâncias a partir de uma AMI e impõe um número mínimo de instâncias em execução.
+> 14. **A** — Referenciar a *launch configuration* permite atualizar tipo de instância e AMI sem interromper o Auto Scaling group.
+> 15. **A e C** — Um Auto Scaling group pode utilizar *On-Demand Instances* e *Spot Instances*.
+> 16. **A e F** — *Basic monitoring* é gratuito e *detailed monitoring* tem custo adicional.
+> 17. **A, C e D** — Os *health checks* do ELB podem envolver *ping*, tentativa de conexão e requisição de página.
+> 18. **B e D** — Com *connection draining*, o ELB mantém conexões abertas para concluir requisições em andamento e encerra à força as restantes após o *timeout*.
+> 19. **B, E e F** — Os tipos listados no texto são *internet-facing*, *internal* e HTTPS (com SSL).
+> 20. **B, D e E** — Os planos listados no texto são *Manual*, *Scheduled* e *Dynamic*.
